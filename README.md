@@ -1,7 +1,32 @@
 # Floor Counter
 
-A mod for [Dungeon Rampage Haxe](https://github.com/Tutez64/Dungeon-Rampage-Haxe), made from [DRH-Mods-Template](https://github.com/Tutez64/DRH-Mods-Template): [Making a mod](https://github.com/Tutez64/Dungeon-Rampage-Haxe/blob/master/docs/making-a-mod.md) gives the next steps.
+A mod for [Dungeon Rampage Haxe](https://github.com/Tutez64/Dungeon-Rampage-Haxe), made from [DRH-Mods-Template](https://github.com/Tutez64/DRH-Mods-Template).
 
 <!-- drh:show -->
-What the mod does and how to use it: the launcher shows this part on the mod's page.
+Shows which floor you are on and how many floors the dungeon has, while you are in a dungeon:
+
+- `FLOOR1/1` in a one-floor dungeon
+- `FLOOR2/3` on the second floor of three
+- `FLOOR1/4` at the start of a four-floor boss dungeon
+- `FLOOR1/55` in Ultimate Rampage: the current floor over the last floor the game sets for the run
+
+Options in the game's **MODS** tab:
+
+- **Show floor counter**: on or off. The options below need it on.
+- **Mode**:
+  - **Original** (default): the game's own floor label, in its usual place, shows the last floor too.
+  - **Custom**: a counter you can place anywhere on the screen (top center at first).
+  - **Both**: the two at once.
+- **Allow move** (Custom or Both): while it is on, drag the custom counter with the mouse as often as you like (it shows a gold frame). Turn it off to lock the counter, so it never catches your clicks while you play. The place is saved.
+- **Text size** (Custom or Both): the custom counter's size, from 14 to 48. The HUD label keeps the game's own size.
+
+Allow move and Text size only apply to the custom counter: while the counter is hidden or in Original mode, a change to them is undone at once.
+
+Works with **Dungeon Timer**: its clocks stay after the floor, as in `FLOOR1/4  01:19 | ...`.
+
+The last floor is the number the game itself shows on its floor-ending screen. It is read from the game's floor object, and the HUD label is found in the game's HUD, neither of which the official `api` offers yet, so the mod is marked `extends`. It only changes the floor label's text: nothing else in the game, and it sends nothing to the servers. No key is bound.
 <!-- /drh:show -->
+
+## License
+
+GPL-3.0, see [LICENSE](LICENSE).
