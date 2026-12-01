@@ -5,10 +5,10 @@ A mod for [Dungeon Rampage Haxe](https://github.com/Tutez64/Dungeon-Rampage-Haxe
 <!-- drh:show -->
 Shows which floor you are on and how many floors the dungeon has, while you are in a dungeon:
 
-- `FLOOR1/1` in a one-floor dungeon
-- `FLOOR2/3` on the second floor of three
-- `FLOOR1/4` at the start of a four-floor boss dungeon
-- `FLOOR1/55` in Ultimate Rampage: the current floor over the last floor the game sets for the run
+- `FLOOR 1/1` in a one-floor dungeon
+- `FLOOR 2/3` on the second floor of three
+- `FLOOR 1/4` at the start of a four-floor boss dungeon
+- `FLOOR 1/55` in Ultimate Rampage: the current floor over the last floor the game sets for the run
 
 Options in the game's **MODS** tab:
 
@@ -22,7 +22,7 @@ Options in the game's **MODS** tab:
 
 Allow move and Text size only apply to the custom counter: while the counter is hidden or in Original mode, a change to them is undone at once.
 
-Works with **Dungeon Timer**: its clocks stay after the floor, as in `FLOOR1/4  01:19 | ...`.
+Works with **Dungeon Timer**: its clocks stay after the floor, as in `FLOOR 1/4  01:19 | ...`.
 
 The last floor is the number the game itself shows on its floor-ending screen. It is read from the game's floor object, and the HUD label is found in the game's HUD, neither of which the official `api` offers yet, so the mod is marked `extends`. It only changes the floor label's text: nothing else in the game, and it sends nothing to the servers. No key is bound.
 <!-- /drh:show -->

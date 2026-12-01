@@ -23,7 +23,10 @@ class HudLabel {
 	/** The game's label before the number, as it shows it, such as "FLOOR". */
 	public var prefix(default, null):String;
 
-	/** The floor part at the start of the label: the prefix, digits, and maybe "/" and digits. */
+	/** The prefix and a space, as this mod writes it: "FLOOR 1/2" rather than the game's "FLOOR1". */
+	public var spaced(default, null):String;
+
+	/** The floor part at the start of the label: the prefix, maybe a space, digits, maybe "/" and digits. */
 	var floorPart:EReg;
 
 	var lastSearch:Float = -1;
@@ -32,7 +35,8 @@ class HudLabel {
 		prefix = Locale.getString("UI_HUD_FLOOR_LABEL");
 		if (prefix == null)
 			prefix = "";
-		floorPart = new EReg("^" + escape(prefix) + "[0-9]+(/[0-9]+)?(?=\\s|$)", "");
+		spaced = StringTools.endsWith(prefix, " ") ? prefix : prefix + " ";
+		floorPart = new EReg("^" + escape(StringTools.rtrim(prefix)) + " ?[0-9]+(/[0-9]+)?(?=\\s|$)", "");
 	}
 
 	/** Shows `current/last` in the game's label, or just `current` when `last` is 0. */
@@ -40,7 +44,7 @@ class HudLabel {
 		var text = label(root);
 		if (text == null)
 			return false;
-		var value = prefix + current + (last > 0 ? "/" + last : "");
+		var value = spaced + current + (last > 0 ? "/" + last : "");
 		if (leading(text.text) != value) {
 			text.setText(value);
 			written = value;
@@ -57,6 +61,10 @@ class HudLabel {
 		if (leading(text.text) != value)
 			text.setText(value);
 	}
+
+	/** Back in town the HUD is gone: lets go of its label, so the game can free it. */
+	public function forget():Void
+		target = null;
 
 	/** The floor part the label starts with, or "" when it does not start with one. */
 	function leading(value:Null<String>):String {

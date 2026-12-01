@@ -2,7 +2,7 @@
   "id": "floor_counter",
   "name": "Floor Counter",
   "description": "Shows the current floor and the dungeon's last floor, like FLOOR1/4, while in a dungeon.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "RB7",
   "api": "1.6",
   "entry": "Main",

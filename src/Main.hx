@@ -191,10 +191,16 @@ class Main extends Mod {
 		ctx.onFloorEnter(function(_) {
 			hudMissing = false;
 			hudSeen = haxe.Timer.stamp();
+			follow(true);
 			refresh();
 		});
 		ctx.onFloorExit(function(_) refresh());
-		ctx.onTownEnter(function() refresh());
+		ctx.onTownEnter(function() {
+			follow(false);
+			if (hud != null)
+				hud.forget();
+			refresh();
+		});
 	}
 
 	/** Allow move and Text size are the custom counter's: locked while it is hidden or in Original mode. */
@@ -228,14 +234,26 @@ class Main extends Mod {
 
 	override public function ready(ctx:Context):Void {
 		hud = new HudLabel();
-		// The HUD rewrites its label once per floor, after the floor starts: follow it.
-		timer = new haxe.Timer(250);
-		timer.run = refresh;
+		if (ctx.state.floor != null)
+			follow(true);
+	}
+
+	/**
+	 * The HUD rewrites its label once per floor, after the floor starts: follow it four times a second,
+	 * in a dungeon only. In town nothing runs; the options and floor events refresh on their own.
+	 */
+	function follow(on:Bool):Void {
+		if (timer != null)
+			timer.stop();
+		timer = null;
+		if (on) {
+			timer = new haxe.Timer(250);
+			timer.run = refresh;
+		}
 	}
 
 	override public function dispose():Void {
-		if (timer != null)
-			timer.stop();
+		follow(false);
 		var floor = ctx.state.floor;
 		if (hud != null && floor != null)
 			hud.restore(hudRoot(), floor.number);
@@ -276,7 +294,7 @@ class Main extends Mod {
 		// anywhere while it is being moved, with a sample text in town.
 		var custom = enabled.value && (mode.value == "custom" || mode.value == "both");
 		var boxShown = enabled.value && ((move.value && custom) || (current > 0 && (custom || (inHud && hudMissing))));
-		var prefix = hud != null ? hud.prefix : "FLOOR ";
+		var prefix = hud != null ? hud.spaced : "FLOOR ";
 		var text = current > 0 ? prefix + current + (last > 0 ? "/" + last : "") : prefix + "1/4";
 		var framed = boxShown && move.value;
 		if (boxShown && current > 0 && text != loggedCounter) {
