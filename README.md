@@ -27,6 +27,17 @@ Works with **Dungeon Timer**: its clocks stay after the floor, as in `FLOOR 1/4 
 The last floor is the number the game itself shows on its floor-ending screen. It is read from the game's floor object, and the HUD label is found in the game's HUD, neither of which the official `api` offers yet, so the mod is marked `extends`. It only changes the floor label's text: nothing else in the game, and it sends nothing to the servers. No key is bound.
 <!-- /drh:show -->
 
+## Changelog
+
+### 1.0.1
+
+- The counter reads `FLOOR 1/2`, with a space, in the HUD and in the custom counter.
+- Lighter: the HUD check runs only during dungeon floors, and the HUD's label is let go back in town.
+
+### 1.0.0
+
+- First release: the current and last floor in the game's HUD label, in a custom counter you can move and resize, or both.
+
 ## License
 
 GPL-3.0, see [LICENSE](LICENSE).
