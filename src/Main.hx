@@ -1,7 +1,5 @@
 package mods.floor_counter;
 
-import brain.gameObject.GameObject;
-import haxe.Json;
 import mods.api.Context;
 import mods.api.Mod;
 import mods.api.dungeon.Floor;
@@ -14,6 +12,8 @@ import openfl.geom.Point;
 import openfl.text.TextField;
 import openfl.text.TextFieldAutoSize;
 import openfl.text.TextFormat;
+import starling.display.DisplayObject;
+import starling.events.Event;
 
 /**
  * Shows the current floor and the dungeon's last floor, as "FLOOR 1/4".
@@ -28,11 +28,9 @@ import openfl.text.TextFormat;
  * Allow move and Text size are for the custom counter: the api cannot grey an option out, so while the
  * counter is hidden or in Original mode, a change to them is undone at once.
  *
- * The current floor comes from the stable api (`Floor.number`). The last floor is not in the api yet:
- * it is read from the game's floor object (`getMaxFloorNum()`, the number the game's floor-ending
- * screen shows), found through the core's `objectReady` event; the HUD label is reached through the
- * facade's public HUD layer. Those reads are why the mod is `extends`. It changes nothing but the floor
- * label's text, and sends nothing.
+ * Both numbers come from the api (`Floor.number`, `Dungeon.floorCount`). The HUD label is reached through
+ * the facade's public HUD layer, which is why the mod is `extends`. It changes nothing but that label's
+ * text and the place of the kill switch icons beside it, and sends nothing.
  */
 class Main extends Mod {
 	static inline var MARGIN:Float = 16;
@@ -46,6 +44,9 @@ class Main extends Mod {
 	static final TEXT_SIZES:Array<String> = ["14", "18", "22", "26", "30", "36", "42", "48"];
 
 	static inline var TEXT_SIZE:String = "26";
+
+	/** The mod that writes its clocks after the floor, under the kill switch icons. */
+	static inline final DUNGEON_TIMER:String = "dungeon_timer";
 
 	/** Seconds the HUD gets to show its floor label before the custom counter stands in for it. */
 	static inline var HUD_GRACE:Float = 5;
@@ -66,13 +67,13 @@ class Main extends Mod {
 
 	var hud:Null<HudLabel>;
 
+	/** The game's HUD layer, listened to for a new HUD. */
+	var layer:Null<DisplayObject>;
+
 	/** The custom counter: a box holding the text, dragged as one while moving is allowed. */
 	var box:Sprite;
 
 	var label:TextField;
-
-	/** The last floor of each game floor object seen, by object id, kept until that object is gone. */
-	var totals:Map<String, Int> = new Map();
 
 	/** The custom counter's saved top-left corner in overlay coordinates; null for the default place. */
 	var saved:Null<{x:Float, y:Float}>;
@@ -174,20 +175,6 @@ class Main extends Mod {
 			refresh();
 		});
 
-		// The game's floor object: its last floor is read once it is ready, the same moment the api
-		// builds its own Floor from it, in either order.
-		ctx.core.onObjectReady(function(object:GameObject) {
-			if (!Std.isOfType(object, distributedObjects.Floor))
-				return;
-			var floor:distributedObjects.Floor = cast object;
-			totals.set(Std.string(floor.id), (floor.getMaxFloorNum() : Int));
-			refresh();
-		});
-		ctx.core.onObjectGone(function(object:GameObject) {
-			if (Std.isOfType(object, distributedObjects.Floor))
-				totals.remove(Std.string(object.id));
-		});
-
 		ctx.onFloorEnter(function(_) {
 			hudMissing = false;
 			hudSeen = haxe.Timer.stamp();
@@ -234,9 +221,28 @@ class Main extends Mod {
 
 	override public function ready(ctx:Context):Void {
 		hud = new HudLabel();
+		layer = hudRoot();
+		if (layer != null)
+			layer.addEventListener(Event.ADDED, hudAdded);
 		if (ctx.state.floor != null)
 			follow(true);
 	}
+
+	/**
+	 * The game may build a new HUD as a floor starts, its kill switch icons at the game's place: they are
+	 * moved as it comes in, before it is drawn. Anything deeper than the HUD and its holder is a part of it.
+	 */
+	function hudAdded(event:Event):Void {
+		var node:DisplayObject = cast event.target;
+		if (hud.held() || node.parent != layer && (node.parent == null || node.parent.parent != layer))
+			return;
+		hud.find(layer);
+		hud.placeIcons(iconsAbove());
+	}
+
+	/** Alone, this mod's text ends before the kill switch icons, and they stay where the game puts them. */
+	function iconsAbove():Bool
+		return enabled.value && ctx.isActive(DUNGEON_TIMER);
 
 	/**
 	 * The HUD rewrites its label once per floor, after the floor starts: follow it four times a second,
@@ -254,17 +260,20 @@ class Main extends Mod {
 
 	override public function dispose():Void {
 		follow(false);
+		if (layer != null)
+			layer.removeEventListener(Event.ADDED, hudAdded);
 		var floor = ctx.state.floor;
-		if (hud != null && floor != null)
-			hud.restore(hudRoot(), floor.number);
+		if (hud == null || floor == null)
+			return;
+		hud.restore(hudRoot(), floor.number);
+		hud.forget();
 	}
 
 	function refresh():Void {
 		var floor:Null<Floor> = ctx.state.floor;
 		var current = floor == null ? 0 : floor.number;
-		var last = 0;
-		if (floor != null && totals.exists(Std.string(floor.id)))
-			last = totals.get(Std.string(floor.id));
+		var dungeon = ctx.state.dungeon;
+		var last = dungeon == null ? 0 : dungeon.floorCount;
 
 		var inHud = enabled.value && (mode.value == "original" || mode.value == "both");
 		if (hud != null && current > 0) {
@@ -288,6 +297,7 @@ class Main extends Mod {
 				hudMissing = false;
 				hud.restore(hudRoot(), current);
 			}
+			hud.placeIcons(iconsAbove());
 		}
 
 		// The custom counter: in a dungeon when chosen (or standing in for a missing HUD label), and
@@ -314,7 +324,7 @@ class Main extends Mod {
 		box.buttonMode = boxShown && move.value;
 	}
 
-	function hudRoot():Null<starling.display.DisplayObject> {
+	function hudRoot():Null<DisplayObject> {
 		var game = ctx.core.facade;
 		if (game == null || game.starlingLayerManager == null)
 			return null;
@@ -385,7 +395,7 @@ class Main extends Mod {
 			return;
 		dragOffset = null;
 		saved = {x: box.x, y: box.y};
-		savePosition();
+		ctx.save("position", {x: Math.round(box.x), y: Math.round(box.y)});
 		ctx.log("custom counter moved to " + Math.round(box.x) + ", " + Math.round(box.y));
 		// Stays movable until the player turns Allow move off, which locks it again.
 		refresh();
@@ -395,34 +405,11 @@ class Main extends Mod {
 		return high < low ? low : Math.max(low, Math.min(high, value));
 	}
 
-	function positionFile():String {
-		return ctx.data + "/position.json";
-	}
-
+	/** The place kept in position.json; null, the default place, for a file that does not hold one. */
 	function loadPosition():Null<{x:Float, y:Float}> {
-		try {
-			if (!sys.FileSystem.exists(positionFile()))
-				return null;
-			var read:Dynamic = Json.parse(sys.io.File.getContent(positionFile()));
-			if (read == null)
-				return null;
-			var x = Std.parseFloat(Std.string(read.x));
-			var y = Std.parseFloat(Std.string(read.y));
-			if (Math.isNaN(x) || Math.isNaN(y))
-				return null;
-			return {x: x, y: y};
-		} catch (e:Dynamic) {
-			ctx.log("position.json unreadable, using the default place: " + e);
-			return null;
-		}
-	}
-
-	function savePosition():Void {
-		try {
-			if (saved != null)
-				sys.io.File.saveContent(positionFile(), Json.stringify({x: Math.round(saved.x), y: Math.round(saved.y)}));
-		} catch (e:Dynamic) {
-			ctx.log("could not save the position: " + e);
-		}
+		var read:Dynamic = ctx.load("position");
+		var x:Dynamic = Reflect.isObject(read) ? Reflect.field(read, "x") : null;
+		var y:Dynamic = Reflect.isObject(read) ? Reflect.field(read, "y") : null;
+		return Std.isOfType(x, Float) && Std.isOfType(y, Float) ? {x: x, y: y} : null;
 	}
 }

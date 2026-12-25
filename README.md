@@ -24,10 +24,17 @@ Allow move and Text size only apply to the custom counter: while the counter is 
 
 Works with **Dungeon Timer**: its clocks stay after the floor, as in `FLOOR 1/4  01:19 | ...`.
 
-The last floor is the number the game itself shows on its floor-ending screen. It is read from the game's floor object, and the HUD label is found in the game's HUD, neither of which the official `api` offers yet, so the mod is marked `extends`. It only changes the floor label's text: nothing else in the game, and it sends nothing to the servers. No key is bound.
+In Ultimate Rampage, with Dungeon Timer on, the icons of the active kill switches stand above the floor text, so its clocks never run under them. Pointing at one still tells what it does. Without Dungeon Timer they stay where the game puts them.
+
+The floors come from the official `api`. The HUD's label and the kill switch icons are found in the game's HUD, which the `api` does not offer, so the mod is marked `extends`. It changes the label's text and the place of those icons, nothing else in the game, and it sends nothing to the servers. No key is bound.
 <!-- /drh:show -->
 
 ## Changelog
+
+### 1.0.2
+
+- In Ultimate Rampage the kill switch icons no longer cover Dungeon Timer's clocks. With that mod on, they stand above the text on every floor.
+- The last floor now comes from the official api, so nothing has to be watched in the game for it.
 
 ### 1.0.1
 

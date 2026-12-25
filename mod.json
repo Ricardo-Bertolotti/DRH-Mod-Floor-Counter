@@ -1,11 +1,11 @@
 {
   "id": "floor_counter",
   "name": "Floor Counter",
-  "description": "Shows the current floor and the dungeon's last floor, like FLOOR1/4, while in a dungeon.",
-  "version": "1.0.1",
+  "description": "Shows the current floor and the dungeon's last floor, like FLOOR 1/4, while in a dungeon.",
+  "version": "1.0.2",
   "author": "RB7",
-  "api": "1.6",
+  "api": "1.8",
   "entry": "Main",
   "uses": ["extends"],
-  "drh": "19"
+  "drh": "21"
 }
